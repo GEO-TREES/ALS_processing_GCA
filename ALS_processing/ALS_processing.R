@@ -91,7 +91,7 @@ system(paste("taskset -cp", Sys.getpid()))
 name_job = "gca"
 type_file = "las"
 dir_dataset = "/home/karl/work/data/Africa/Africa_EAfrica_UG_OFVi_Krief_Sebitoli2024/01_raw_test_clusters/"
-dir_preprocessed_tiles = "/home/karl/work/data/Africa/Africa_EAfrica_UG_OFVi_Krief_Sebitoli2024/02_input"
+dir_preprocessed_tiles = "/home/karl/work/data/Africa/Africa_EAfrica_UG_OFVi_Krief_Sebitoli2024/02_input/"
 dir_processed =  "../03_processed_SebitoliTEST"
 tmpdir_processing = "/home/karl/work/data/tmp/GCA_open_SebitoliTEST"
 path_lastools = ""
@@ -108,14 +108,31 @@ remove.vlr = F    # probably not necessary in most cases, but should be generall
 remove.evlr = F   # probably not necessary in most cases, but should be generally activated. The option leads to the removal of all evlrs AFTER the CRS of the first raster product is set. The CRS will be transmitted to all other raster products, so outputs will not be affected. By deactivating evlrs afterwards we prevent problems with further terra or lastools processing due to odd projection information, which sometimes causes an excess of warnings/errors (and shutdown of parallel processing) or blast2dem to fail
 use.blast2dem = T # should be activated by default as it improves (or makes possible) TIN construction in very dense point clouds, but: not tested on Linux so far
 type_architecture = "64" # only needed if 32bit Windows should be forced; 32 can be a bit more permissive, particularly for blast2dem
-
 by_folder = TRUE # Replicate nested folder structure within dir_dataset if TRUE. If FALSE, process all .las/.laz files recursively
+
+subsample_voxel_size = 0.25  # Voxel subsample first returns, NULL if no subsampling needed
+
+params_noise = list(
+  classify_noise = TRUE,
+  overwrite = TRUE,
+  adaptive = TRUE, # If FALSE, the user needs to set sor and/or parameters
+  sor = list("k" = 8, "m" = 6),
+  ivf = list("res" = 5, "n" = 6L)
+)
+
+params_ground = list(
+  classify_ground = TRUE, # CORRECT classify_GROUND !
+  overwrite = TRUE,
+  ptd = list("res" = 25, # lastools -- step: 25 
+             "angle" = 25, # 25
+             "distance" = 3, # 3  
+             "filter" = drop_noise(),
+             "spacing" = 0.25) # 0.25
+)
 
 system(paste("taskset -cp", Sys.getpid()))
 
-# debug(process.dataset)
-# debug(process.datasubset)
-
+debug(process.dataset)
 results = process.dataset(
   name_job = name_job
   , type_file = type_file
@@ -133,10 +150,13 @@ results = process.dataset(
   , remove.evlr = remove.evlr
   , type_architecture = type_architecture
   , use.blast2dem = use.blast2dem
-  , patterns_skip = c() # skipping the processing of some folders
   , cleanup = T
   , retile = T
   , by_folder = by_folder
+  , params_noise = params_noise
+  , params_ground = params_ground
+  , subsample_voxel_size = subsample_voxel_size
+  , patterns_skip = c() # skipping the processing of some folders
 )
 
 # #%%%%%%%%%%%%%%%%%%#

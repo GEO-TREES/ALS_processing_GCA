@@ -1122,15 +1122,15 @@ las2las.initial = function(params_general, metadata, size_tile, path_output = ""
                                 angle_lim, 
                                 sep = " "),
                           ""),
-                   "classification %out% 7 18",
-                   "-drop_withheld")
+                   "classification %out% 7 18", # TO DO, COMMENT ?
+                   "-drop_withheld") # TO DO, COMMENT ?
     
     opt_attributes = c("Intensity", "ReturnNumber", "NumberOfReturns", 
                        "Synthetic", "Withheld", "Classification", 
                        "ScanAngle", "UserData", "PointSourceID", 
                        "gpstime", "R", "G", "B", "NIR")
     
-    
+
     output_filename <- file.path(path_output, "*.copc.laz")
 
     epsg_code <- as.numeric(strsplit(metadata$acq_crs, split = ":")[[1]][2])
@@ -1144,7 +1144,6 @@ las2las.initial = function(params_general, metadata, size_tile, path_output = ""
     ctg <- lidR::readALScatalog(list.files(params_general$path_data, 
                                            pattern = paste0("\\.", type_file), 
                                            full.names = TRUE))
-    
     
     opt_chunk_size(ctg) = size_tile
 
@@ -1162,7 +1161,7 @@ las2las.initial = function(params_general, metadata, size_tile, path_output = ""
     t <- get_tile_name(path_output, 
                        # site_name = site_name, 
                        full.names = T)
-    file.rename(from = t$file, to = fs::path(dirname(t$file), paste0(t$meanx, "_", t$meany, ".copc.laz")))
+    file.rename(from = t$file, to = fs::path(dirname(t$file), paste0(t$meanx, "_", t$meany, ".copc.laz"))) # TO DO, change with JR stuff
     
   }
   
@@ -4779,7 +4778,7 @@ process.datasubset = function(path_lastools, path_tmp, path_input, path_output, 
                                                 class_rm = class_rm, 
                                                 exclass_rm = exclass_rm, 
                                                 type_point = force.type_point)
-      
+
       # NOT NEEDED IN OPEN-SOURCE
       lasinfo.repair(params_general = params_general_baseline)
     }
@@ -5044,8 +5043,8 @@ process.datasubset = function(path_lastools, path_tmp, path_input, path_output, 
           # 
           # catalog_apply(ctg, remove_hoverhangs_ground_points())
 
-          if(!is.voidstring(params_general$path_lastools))
-          {
+          # if(!is.voidstring(params_general$path_lastools))
+          # {
             #%%%%%%%%%%%%%%%%%%%%%%%%%%%#
             cat("\nCheck reprojection\n")
             #%%%%%%%%%%%%%%%%%%%%%%%%%%%#
@@ -5055,17 +5054,17 @@ process.datasubset = function(path_lastools, path_tmp, path_input, path_output, 
             # new in v.47: we check this early on so that processing fails already at this step if something is wrong with CRS
             if(is.na(crs_scan)){
               cat("ERROR! No coordinate reference system detected either in metadata or in point cloud. The pipeline will fail. Provide correctly referenced metadata or update the point cloud.\n")
-              if(file.exists(logfile)){
-                logfile_dt = data.table(path = path_output, issue = paste0("ERROR! No coordinate reference system detected either in metadata or in point cloud. The pipeline will fail. Provide correctly referenced metadata or update the point cloud."))
-                fwrite(logfile_dt, file = logfile, append = T)
-              }
-            }
+              # if(file.exists(logfile)){
+              #   logfile_dt = data.table(path = path_output, issue = paste0("ERROR! No coordinate reference system detected either in metadata or in point cloud. The pipeline will fail. Provide correctly referenced metadata or update the point cloud."))
+              #   fwrite(logfile_dt, file = logfile, append = T)
+              # }
+            # }
             
             extent_scan = as.polygons(ext(classifications))
             terra::crs(extent_scan) = crs_scan
-            #extent_scan_projected = project(extent_scan,"EPSG:4326")
+            extent_scan_projected = project(extent_scan, "EPSG:4326")
           }
-          
+
           #%%%%%%%%%%%%%%%%%%%%%%%%%%#
           cat("\nCustom processing\n")
           #%%%%%%%%%%%%%%%%%%%%%%%%%%#
@@ -5075,7 +5074,7 @@ process.datasubset = function(path_lastools, path_tmp, path_input, path_output, 
             params_general$opt_filter_read = c("-drop_withheld
                                                -drop_duplicates
                                                -drop_return 0
-                                               -drop_number_of_returns 0")
+                                               -drop_number_of_returns 0") # -drop_return 0 ? dangerous with drones
 
             ###############################################
             # reset or keep provider's noise classification
@@ -5140,7 +5139,7 @@ process.datasubset = function(path_lastools, path_tmp, path_input, path_output, 
           time_ground_basic = as.numeric(NA)
           time_ground_refinement = as.numeric(NA)
           
-          if(params_general$params_ground[[1]]$classify_noise == T){
+          if(params_general$params_ground[[1]]$classify_ground == T){
             
             step_processing = paste0("reclassify")
             cat("\nGround classification\n")
@@ -5165,7 +5164,7 @@ process.datasubset = function(path_lastools, path_tmp, path_input, path_output, 
               time_ground_refinement = as.numeric(difftime(end_time, start_time, units = "mins"))
             }
           }
-          
+
           if(reclassify_buildings == T){
             
             step_processing = paste0("buildings")
